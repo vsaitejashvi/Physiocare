@@ -4,7 +4,10 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { notifyBookingAccepted, notifySessionCompleted, notifyPackageCompleted } from '@/lib/notifications';
 
-export async function acceptBooking(bookingId: string, physiotherapistId: string) {
+export async function acceptBooking(
+  bookingId: string,
+  physiotherapistId: string
+) {
   try {
     const booking = await prisma.booking.update({
       where: { id: bookingId },
@@ -43,9 +46,18 @@ export async function acceptBooking(bookingId: string, physiotherapistId: string
     return { success: true };
   } catch (error) {
     console.error('Error accepting booking:', error);
-    return { success: false, message: 'Failed to accept booking' };
+    return { success: false, message: "Failed to accept booking" };
   }
 }
+
+export async function acceptBookingAction(
+  bookingId: string,
+  physiotherapistId: string,
+  formData?: FormData
+): Promise<void> {
+  await acceptBooking(bookingId, physiotherapistId);
+}
+
 
 export async function checkInBooking(bookingId: string) {
   try {

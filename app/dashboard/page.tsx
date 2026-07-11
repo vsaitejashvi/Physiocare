@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ClipboardList, Users, ShieldCheck, HeartPulse, Clock, Filter, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import ClinicQrCodePanel from '@/components/dashboard/qr-code';
-import { acceptBooking } from '@/app/actions/booking';
+import { acceptBookingAction } from '@/app/actions/booking';
 
 export const revalidate = 0;
 
@@ -146,7 +146,7 @@ export default async function DashboardPage({
                     </div>
 
                     <form 
-                      action={acceptBooking.bind(null, booking.id, session.user.id)}
+                      action={acceptBookingAction.bind(null, booking.id, session.user.id)}
                       className="pt-2"
                     >
                       <Button 
