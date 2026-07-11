@@ -1,0 +1,174 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  role         String   @default("physio") // "physio", "reception_admin", "super_admin"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Physiotherapist {
+  id            String    @id @default(cuid())
+  name          String
+  photo_url     String?   // Public directory stock avatar URL
+  credentials   String?   // e.g. "B.P.T, M.I.A.P"
+  specialty_bio String?   // Short therapist clinical bio
+  isActive      Boolean   @default(true)
+  bookings      Booking[] @relation("PhysiotherapistBookings")
+  preferredFor  Booking[] @relation("PreferredPhysiotherapist")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Patient {
+  id              String       @id @default(cuid())
+  reg_number      Int          @unique
+  name            String
+  phone           String
+  age             Int
+  address         String
+  alt_contact     String?
+  chief_complaint String
+  bookings        Booking[]
+  assessments     Assessment[]
+  packages        Package[]
+  payments        Payment[]
+  created_at      DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  
+  report_downloads ReportDownload[]
+  notifications   Notification[]
+}
+
+model Booking {
+  id                  String           @id @default(cuid())
+  patient_id          String
+  patient             Patient          @relation(fields: [patient_id], references: [id])
+  physiotherapistId   String?
+  physiotherapist     Physiotherapist? @relation("PhysiotherapistBookings", fields: [physiotherapistId], references: [id])
+  preferred_physio_id String?
+  preferred_physio    Physiotherapist? @relation("PreferredPhysiotherapist", fields: [preferred_physio_id], references: [id])
+  status              String           @default("PENDING") // "PENDING", "ACCEPTED", "IN_PROGRESS", "COMPLETED", "CANCELLED"
+  packageType         String           @default("SINGLE") // "SINGLE", "PACKAGE_10", "PACKAGE_15"
+  preferred_time_slot String?
+  checked_in_at       DateTime?
+  
+  assessment          Assessment?
+  sessions            Session[]
+  package             Package?
+  
+  created_at          DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+}
+
+model Assessment {
+  id                      String            @id @default(cuid())
+  patient_id              String            @unique
+  patient                 Patient           @relation(fields: [patient_id], references: [id])
+  booking_id              String            @unique
+  booking                 Booking           @relation(fields: [booking_id], references: [id])
+  chief_complaint          String?
+  subjective_assessment    String?
+  special_tests            String?           // Stringified JSON list of {test, result}
+  investigations_findings  String?
+  diagnosis                String?
+  short_term_goals         String?
+  long_term_goals          String?
+  management_plan          String?
+  home_exercises           String?
+  body_chart_markers       BodyChartMarker[]
+  created_at               DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+  physio_checked_in_at     DateTime?
+}
+
+model BodyChartMarker {
+  id            String     @id @default(cuid())
+  assessment_id String
+  assessment    Assessment @relation(fields: [assessment_id], references: [id], onDelete: Cascade)
+  x             Float
+  y             Float
+  view          String     // "front" or "back"
+  note          String?
+}
+
+model Session {
+  id              String    @id @default(cuid())
+  bookingId       String
+  booking         Booking   @relation(fields: [bookingId], references: [id])
+  sessionNumber   Int
+  notes           String?
+  startTime       DateTime?
+  endTime         DateTime?
+  durationMinutes Int?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Package {
+  id            String     @id @default(cuid())
+  patient_id    String
+  patient       Patient    @relation(fields: [patient_id], references: [id])
+  booking_id    String     @unique
+  booking       Booking    @relation(fields: [booking_id], references: [id])
+  type          String     // "SINGLE" or "PACKAGE"
+  total_days    Int
+  price         Float
+  created_at    DateTime   @default(now())
+  
+  follow_ups    FollowUp[]
+}
+
+model FollowUp {
+  id            String    @id @default(cuid())
+  package_id    String
+  package       Package   @relation(fields: [package_id], references: [id], onDelete: Cascade)
+  day_number    Int
+  notes         String?
+  completed_at  DateTime?
+  session_start DateTime?
+  session_end   DateTime?
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  patient_id    String
+  patient       Patient  @relation(fields: [patient_id], references: [id])
+  booking_id    String?
+  amount        Float
+  mode          String   // "ONLINE", "CASH", "CARD", "OTHER"
+  utr_reference String?
+  created_at    DateTime @default(now())
+}
+
+model ReportDownload {
+  id            String   @id @default(cuid())
+  patient_id    String
+  patient       Patient  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  report_type   String   // "full_report" | "home_exercise"
+  downloaded_by String?
+  downloaded_at DateTime @default(now())
+}
+
+model Notification {
+  id            String    @id @default(cuid())
+  patient_id    String
+  patient       Patient   @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+  type          String    // "booking_accepted" | "followup_day_complete" | "package_complete" | "appointment_reminder"
+  message       String
+  sent_at       DateTime?
+  status        String    @default("pending")
+  created_at    DateTime  @default(now())
+}
